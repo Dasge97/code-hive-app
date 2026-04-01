@@ -1,0 +1,23 @@
+services:
+  codehive-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: codehive-app:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3200}:3200"
+    volumes:
+      - ${HOST_APP_DATA:-/srv/codehive/app-data}:/app/server/sessions
+      - ${HOST_APP_STATE:-/srv/codehive/app-state}:/home/codehive/codehive-app-state
+      - ${HOST_CODEHIVE_WORKSPACES:-/srv/codehive/workspaces/projects}:/home/codehive/codehive-data/workspaces/projects
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOST_TRAEFIK_DYNAMIC:-/srv/traefik/dynamic}:/home/codehive/infrastructure/traefik/dynamic
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3200/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
